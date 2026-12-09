@@ -33,7 +33,7 @@ export default function ProjectHero({ config }: ProjectHeroProps) {
             id="app-title"
             className="text-3xl font-semibold leading-none tracking-normal text-foreground md:text-5xl"
           >
-            Beneath the Skin
+            Beneath the Skin: A Facial Simulation
           </h1>
           <p className="text-sm font-medium text-foreground">
             Zhiyun Peng, Michael Tao, Eugene Fiume
