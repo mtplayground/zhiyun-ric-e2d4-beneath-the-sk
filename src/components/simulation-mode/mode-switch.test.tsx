@@ -41,8 +41,8 @@ describe('simulation mode switch', () => {
 
     expect(html).toContain('data-testid="landmark-dragging-slot"');
     expect(html).toContain('data-testid="phoneme-timeline-slot"');
-    expect(html).toContain('data-slot="empty"');
     expect(html).toContain('Landmark dragging');
     expect(html).toContain('Phoneme timeline');
+    expect(html).toContain('data-testid="phoneme-timeline"');
   });
 });
