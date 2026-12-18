@@ -45,7 +45,20 @@ export default defineConfig(({ mode }) => {
 
   return {
     base: normalizeStaticBasePath(env.VITE_STATIC_BASE_PATH),
-    plugins: [react(), tailwindcss()],
+    plugins: [
+      react(),
+      tailwindcss(),
+      {
+        name: 'app-build-meta',
+        transformIndexHtml(html: string) {
+          const tag = `<meta name="app-build" content="${fullCommit}" />`;
+          if (html.includes('name="app-build"')) {
+            return html.replace(/<meta\s+name="app-build"[^>]*>/, tag);
+          }
+          return html.replace('</head>', `    ${tag}\n  </head>`);
+        },
+      },
+    ],
     define: {
       __BUILD_COMMIT__: JSON.stringify(shortCommit),
       __BUILD_DATE__: JSON.stringify(date),
