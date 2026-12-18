@@ -18,6 +18,7 @@ import KinematicProviderRuntime, {
   type ProviderRuntimeDiagnostic,
   type ProviderRuntimeDiagnosticTone,
 } from './kinematic-provider-runtime';
+import NeoTissueRuntime from './neo-tissue-runtime';
 
 type FaceViewportProps = {
   activePoseLabel: string;
@@ -153,11 +154,15 @@ function ViewportScene({
   onDiagnosticChange,
   physicsEnabled,
   debugOverlay,
+  mediapipeMode,
+  onNeoTissueFailure,
 }: {
   assetUrl: string;
   asset: HeadAssetState['asset'];
   physicsEnabled: boolean;
   debugOverlay: boolean;
+  mediapipeMode: boolean;
+  onNeoTissueFailure: (message: string | null) => void;
   onAssetStateChange: (state: HeadAssetState) => void;
   onDiagnosticChange: (diagnostic: ProviderRuntimeDiagnostic | null) => void;
 }) {
@@ -178,13 +183,17 @@ function ViewportScene({
         assetUrl={assetUrl}
         onAssetStateChange={onAssetStateChange}
       />
-      <KinematicProviderRuntime
-        physicsEnabled={physicsEnabled}
-        asset={asset}
-        assetUrl={assetUrl}
-        onDiagnosticChange={onDiagnosticChange}
-      />
-      {physicsEnabled && debugOverlay && asset?.physicsFace ? <PhysicsDebugOverlay face={asset.physicsFace} /> : null}
+      {mediapipeMode ? (
+        <NeoTissueRuntime asset={asset} onFailure={onNeoTissueFailure} />
+      ) : (
+        <KinematicProviderRuntime
+          physicsEnabled={physicsEnabled}
+          asset={asset}
+          assetUrl={assetUrl}
+          onDiagnosticChange={onDiagnosticChange}
+        />
+      )}
+      {!mediapipeMode && physicsEnabled && debugOverlay && asset?.physicsFace ? <PhysicsDebugOverlay face={asset.physicsFace} /> : null}
       <OrbitCameraControls />
     </>
   );
@@ -233,6 +242,7 @@ export default function FaceViewport({
   });
   const [providerDiagnostic, setProviderDiagnostic] =
     useState<ProviderRuntimeDiagnostic | null>(null);
+  const [neoTissueFailure, setNeoTissueFailure] = useState<string | null>(null);
   const handleAssetStateChange = useCallback((state: HeadAssetState) => {
     setHeadAsset(state);
   }, []);
@@ -246,7 +256,8 @@ export default function FaceViewport({
     if (!state.enabled && previous.enabled) headAsset.asset?.applyVertexDeltas();
   }), [headAsset.asset]);
   useEffect(() => {
-    if (!facecapSolver) headAsset.asset?.applyVertexDeltas();
+    headAsset.asset?.applyVertexDeltas();
+    if (facecapSolver) setNeoTissueFailure(null);
   }, [facecapSolver, headAsset.asset]);
   const morphTargetCount = headAsset.asset?.morphTargetNames.length ?? 0;
   const statusLabel =
@@ -276,12 +287,23 @@ export default function FaceViewport({
         <ViewportScene
           debugOverlay={physicsActive && debugOverlay}
           physicsEnabled={physicsApplies}
+          mediapipeMode={!facecapSolver}
+          onNeoTissueFailure={setNeoTissueFailure}
           assetUrl={assetUrl}
           asset={headAsset.asset}
           onAssetStateChange={handleAssetStateChange}
           onDiagnosticChange={handleProviderDiagnosticChange}
         />
       </Canvas>
+      {!facecapSolver && neoTissueFailure ? (
+        <p
+          role="alert"
+          data-testid="neo-tissue-load-error"
+          className="absolute bottom-3 left-3 right-3 z-10 rounded-md border border-destructive/50 bg-background/90 px-3 py-2 font-mono text-xs text-destructive"
+        >
+          {neoTissueFailure} FaceCap mode is still available.
+        </p>
+      ) : null}
       {facecapSolver && physicsActive ? <div className="absolute right-3 top-24 z-10 grid max-h-[calc(100%-7rem)] max-w-64 gap-2 overflow-y-auto rounded-md border border-border bg-background/90 p-3 font-mono text-xs">
         <label htmlFor="offset-magnification">Magnified offsets</label>
         <select id="offset-magnification" value={offsetMagnification}

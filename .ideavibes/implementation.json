@@ -176,6 +176,11 @@
       "number": 161,
       "title": "Solve stable neo-Hookean tissue with gravity and Hill fibres",
       "body": "## Scope\n\nEach frame, minimise the backward-Euler incremental potential: inertia, stable neo-Hookean elastic energy, gravity as a body force, Hill-type fibre forces, and soft attachments to the jaw and landmark targets. Use the generic fibre set internally, with no separate muscle-activation panel. Run the solve off the render thread, with a bounded main-thread fallback. Gravity off and zero attachment error must leave the neutral pose at rest. Reject a non-finite solve and return the last valid pose. Do not add lip collision, photo or webcam fitting, or a rig importer.\n\n## Files\n\nsrc/domain/neo-tissue/model.ts; src/domain/neo-tissue/solver.ts; src/domain/neo-tissue/anatomy.ts; src/domain/neo-tissue/sim.worker.ts\n\n## Dependencies\n\nDepends on: 01d9e1cb-b3ca-4cd3-ae47-9805f83e2857\n\n---\nUUID: 04c726d8-81da-482b-bbe8-9e911a6936c0"
+    },
+    {
+      "number": 162,
+      "title": "Show the simulated skin in the new mode",
+      "body": "## Scope\n\nWhen the new mode is selected, render the Face Cap skin wrapped onto the simulated MediaPipe tissue, inside the existing viewport. The blendshape provider does not drive that skin. Expose one pose input, jaw angle plus landmark targets, that both later controls use. Turning the mode off restores the current FaceCap and XPBD view immediately. If the tissue asset fails to load, show the failure in the viewport and keep the current mode usable.\n\n## Files\n\nsrc/domain/neo-tissue/embed.ts; src/components/viewport/neo-tissue-runtime.tsx; src/components/viewport/face-viewport.tsx\n\n## Dependencies\n\nDepends on: 01388b1a-b489-48cd-95e1-383f14f34ddb; 04c726d8-81da-482b-bbe8-9e911a6936c0\n\n---\nUUID: 0a0b86a5-23fa-4e12-b105-5b039cfcf6fc"
     }
   ]
 }
