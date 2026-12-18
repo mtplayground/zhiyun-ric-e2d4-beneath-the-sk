@@ -18,6 +18,7 @@ import LiveNumericReadout from '@/components/readout/live-numeric-readout';
 import FaceViewport from '@/components/viewport/face-viewport';
 import type { AppConfig } from '@/config/env';
 import { cn } from '@/lib/utils';
+import { useSimulationMode } from '@/state/simulation-mode';
 import {
   useActivationValues,
   useActiveControlMode,
@@ -77,6 +78,8 @@ function ViewportRegion({ config }: RegionProps) {
 function ControlPanelRegion({ config }: RegionProps) {
   const activeControlMode = useActiveControlMode();
   const activationValues = useActivationValues();
+  const facecapSolver =
+    useSimulationMode((state) => state.mode) === 'facecap-xpbd';
   const featureRows = [
     ['Readout', config.features.readoutPanel],
     ['Curve', config.features.deformationCurvePanel],
@@ -104,7 +107,9 @@ function ControlPanelRegion({ config }: RegionProps) {
             <MuscleSliderPanel />
           </div>
         </div>
-        {config.features.physicsPanel ? <PhysicsControlPanel /> : null}
+        {config.features.physicsPanel && facecapSolver ? (
+          <PhysicsControlPanel />
+        ) : null}
         {config.features.precomputePanel ? <PrecomputeController /> : null}
         <div className="grid gap-2">
           {featureRows.map(([label, enabled]) => (
