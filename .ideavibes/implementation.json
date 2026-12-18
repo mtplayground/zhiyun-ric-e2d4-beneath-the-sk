@@ -171,6 +171,11 @@
       "number": 160,
       "title": "Build the MediaPipe soft-tissue mesh and jaw",
       "body": "## Scope\n\nCreate the simulation body from the MediaPipe canonical face surface, not from the Three.js morph mesh. Use metres, kilograms, and seconds, with +y up and +z out of the face. Skin nodes use MediaPipe Face Mesh landmark ids. Generate a tetrahedral tissue layer and a separate muscle layer. Landmarks for the lips, eyes, and forehead attach to the muscle layer, on orbicularis oris, orbicularis oculi, and frontalis, and the muscles drag the skin. Include the jaw as a hinge so a jaw angle can open the mouth. Initial material placeholders are Young's modulus 15 kPa, Poisson ratio 0.45, and density 1050 kg/m3. Keep the MediaPipe model's license notice with the asset. Reimplement this behavior in this project rather than copying the reference source.\n\n## Files\n\nsrc/domain/neo-tissue/; public/data/canonical_face_model.obj; public/anatomy/\n\n---\nUUID: 01d9e1cb-b3ca-4cd3-ae47-9805f83e2857"
+    },
+    {
+      "number": 161,
+      "title": "Solve stable neo-Hookean tissue with gravity and Hill fibres",
+      "body": "## Scope\n\nEach frame, minimise the backward-Euler incremental potential: inertia, stable neo-Hookean elastic energy, gravity as a body force, Hill-type fibre forces, and soft attachments to the jaw and landmark targets. Use the generic fibre set internally, with no separate muscle-activation panel. Run the solve off the render thread, with a bounded main-thread fallback. Gravity off and zero attachment error must leave the neutral pose at rest. Reject a non-finite solve and return the last valid pose. Do not add lip collision, photo or webcam fitting, or a rig importer.\n\n## Files\n\nsrc/domain/neo-tissue/model.ts; src/domain/neo-tissue/solver.ts; src/domain/neo-tissue/anatomy.ts; src/domain/neo-tissue/sim.worker.ts\n\n## Dependencies\n\nDepends on: 01d9e1cb-b3ca-4cd3-ae47-9805f83e2857\n\n---\nUUID: 04c726d8-81da-482b-bbe8-9e911a6936c0"
     }
   ]
 }
