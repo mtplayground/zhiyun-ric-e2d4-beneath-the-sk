@@ -11,6 +11,7 @@ import {
 import { OrbitControls as OrbitControlsImpl } from 'three/examples/jsm/controls/OrbitControls.js';
 
 import { usePhysicsState, OFFSET_MAGNIFICATIONS, type OffsetMagnification } from '@/state/physics-state';
+import { useSimulationMode } from '@/state/simulation-mode';
 import { cn } from '@/lib/utils';
 import { useGltfHeadAsset, type HeadAssetState } from './gltf-head-loader';
 import KinematicProviderRuntime, {
@@ -210,10 +211,13 @@ export default function FaceViewport({
   assetUrl,
 }: FaceViewportProps) {
   const physicsEnabled = usePhysicsState(state => state.enabled);
+  const facecapSolver =
+    useSimulationMode((state) => state.mode) === 'facecap-xpbd';
+  const physicsApplies = facecapSolver && physicsEnabled;
   const telemetryStatus = usePhysicsTelemetry(state => state.status);
-  const physicsStatus: PhysicsStatus = physicsEnabled ? telemetryStatus : { active: false, reason: 'Physics disabled' };
+  const physicsStatus: PhysicsStatus = physicsApplies ? telemetryStatus : { active: false, reason: 'Physics disabled' };
   const physicsStatusText = physicsStatusLabel(physicsStatus);
-  const physicsActive = physicsEnabled && physicsStatus.active;
+  const physicsActive = physicsApplies && physicsStatus.active;
   const debugOverlay = usePhysicsState(state => state.debugOverlay);
   const offsetMagnification = usePhysicsState(state => state.offsetMagnification);
   const offsetHeatmap = usePhysicsState(state => state.offsetHeatmap);
@@ -241,6 +245,9 @@ export default function FaceViewport({
   useEffect(() => usePhysicsState.subscribe((state, previous) => {
     if (!state.enabled && previous.enabled) headAsset.asset?.applyVertexDeltas();
   }), [headAsset.asset]);
+  useEffect(() => {
+    if (!facecapSolver) headAsset.asset?.applyVertexDeltas();
+  }, [facecapSolver, headAsset.asset]);
   const morphTargetCount = headAsset.asset?.morphTargetNames.length ?? 0;
   const statusLabel =
     headAsset.status === 'loading'
@@ -268,14 +275,14 @@ export default function FaceViewport({
       >
         <ViewportScene
           debugOverlay={physicsActive && debugOverlay}
-          physicsEnabled={physicsEnabled}
+          physicsEnabled={physicsApplies}
           assetUrl={assetUrl}
           asset={headAsset.asset}
           onAssetStateChange={handleAssetStateChange}
           onDiagnosticChange={handleProviderDiagnosticChange}
         />
       </Canvas>
-      {physicsActive ? <div className="absolute right-3 top-24 z-10 grid max-h-[calc(100%-7rem)] max-w-64 gap-2 overflow-y-auto rounded-md border border-border bg-background/90 p-3 font-mono text-xs">
+      {facecapSolver && physicsActive ? <div className="absolute right-3 top-24 z-10 grid max-h-[calc(100%-7rem)] max-w-64 gap-2 overflow-y-auto rounded-md border border-border bg-background/90 p-3 font-mono text-xs">
         <label htmlFor="offset-magnification">Magnified offsets</label>
         <select id="offset-magnification" value={offsetMagnification}
           className="rounded border border-border bg-background p-1"
@@ -303,6 +310,7 @@ export default function FaceViewport({
           <span>Inspect each distance in the numeric readout (m)</span>
         </div> : null}
       </div> : null}
+      {facecapSolver ? <>
       <button
         type="button"
         aria-pressed={physicsActive}
@@ -322,6 +330,7 @@ export default function FaceViewport({
       )}>
         {physicsStatusText}
       </span>
+      </> : null}
       <div className="pointer-events-none absolute left-3 top-3 grid gap-1 rounded-md border border-border bg-background/75 px-3 py-2 font-mono text-xs backdrop-blur">
         <span
           className={

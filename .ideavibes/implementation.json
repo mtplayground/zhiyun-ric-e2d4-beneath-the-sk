@@ -1,5 +1,5 @@
 {
-  "batch_id": "341c0b3b-db56-4f1d-9949-533760006e0c",
+  "batch_id": "e88b17da-4dcb-48f5-b8f7-651ecf190fbc",
   "verification": "pending",
   "issues": [
     {
@@ -161,6 +161,11 @@
       "number": 157,
       "title": "Update the site title",
       "body": "## Scope\n\nChange the main heading and browser tab title to “Beneath the Skin: A Facial Simulation”. Verify both display the exact text.\n\n## Files\n\nsrc/components/hero/project-hero.tsx; index.html\n\n---\nUUID: 003588de-75ff-4e4e-9020-d5cafb42b797"
+    },
+    {
+      "number": 159,
+      "title": "Add a simulation-mode switch that keeps the current solver",
+      "body": "## Scope\n\nAdd a mode switch with two choices: the current FaceCap kinematic poses plus XPBD soft tissue, and the new MediaPipe tissue mode. The current mode remains the default and keeps its presets, keyboard, sliders, physics panel, and debug views. The existing physics controls apply only while that mode is selected. The switch exposes empty slots for landmark dragging and the phoneme timeline, shown only in the new mode. Switching mode does not reload the page or discard the other mode's settings.\n\n## Files\n\nsrc/state/simulation-mode.ts; src/components/simulation-mode/mode-switch.tsx; src/layout/dashboard-layout.tsx\n\n---\nUUID: 01388b1a-b489-48cd-95e1-383f14f34ddb"
     }
   ]
 }

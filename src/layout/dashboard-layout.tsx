@@ -1,4 +1,5 @@
 import ProjectFooter from '@/components/footer/project-footer';
+import SimulationModeSwitch from '@/components/simulation-mode/mode-switch';
 import { appConfig } from '@/config/env';
 import {
   ControlPanelRegion,
@@ -16,6 +17,8 @@ export default function DashboardLayout() {
     >
       <div className="mx-auto grid w-full max-w-[90rem] gap-5">
         <DashboardHeader config={appConfig} />
+
+        <SimulationModeSwitch />
 
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
           <div className="grid min-w-0 gap-5">
