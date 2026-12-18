@@ -224,7 +224,7 @@ export function buildNeoTissueBody(objText: string): NeoTissueBody {
   let cursor = 0;
   const muscles: MuscleLayer[] = MUSCLE_DEFINITIONS.map((definition) => {
     const nodeIndices = definition.landmarkIds.map(() => cursor++);
-    const slot = new Map(definition.landmarkIds.map((id, index) => [id, nodeIndices[index]]));
+    const slot = new Map<number, number>(definition.landmarkIds.map((id, index) => [id, nodeIndices[index]]));
     const cells: number[] = [];
     for (let face = 0; face < surface.triangles.length; face += 3) {
       const corners = [surface.triangles[face], surface.triangles[face + 1], surface.triangles[face + 2]];
