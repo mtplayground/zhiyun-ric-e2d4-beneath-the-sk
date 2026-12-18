@@ -113,7 +113,27 @@ export function solveNeoTissueFrame(
   state.velocities = nextVelocity;
   state.lastValidPositions = candidate.slice();
   state.lastValidVelocities = nextVelocity.slice();
-  return { positions: state.positions, accepted: true };
+ return { positions: state.positions, accepted: true };
+}
+
+/** Incremental potential for the positions, using the frame's inertia prediction. */
+export function neoTissueIncrementalEnergy(
+  model: NeoTissueModel,
+  positions: Float64Array,
+  velocities: Float64Array,
+  frame: NeoTissueFrame,
+) {
+  const activation = frame.fibreActivation ?? model.hillActivation;
+  const dt = frame.dt;
+  const gravity = frame.gravityEnabled ? -model.gravityAcceleration : 0;
+  const predicted = new Float64Array(positions.length);
+  for (let node = 0; node < positions.length / 3; node += 1) {
+    const offset = node * 3;
+    predicted[offset] = positions[offset] + dt * velocities[offset];
+    predicted[offset + 1] = positions[offset + 1] + dt * velocities[offset + 1] + dt * dt * gravity;
+    predicted[offset + 2] = positions[offset + 2] + dt * velocities[offset + 2];
+  }
+  return potentialEnergy(model, positions, predicted, frame, activation, dt);
 }
 
 /** Bounded main-thread path used when the worker cannot take the frame. */
