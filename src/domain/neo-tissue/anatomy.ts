@@ -64,3 +64,42 @@ export const MANDIBLE_LANDMARK_IDS = [
   320, 321, 335, 364, 365, 367, 369, 375, 377, 378, 379, 394, 395, 396, 397, 400,
   403, 404, 405, 406, 418, 421, 422, 424, 428, 430, 431, 434,
 ] as const;
+
+/** Gravity acceleration, metres per second squared, along -y. */
+export const GRAVITY_ACCELERATION_M_S2 = 9.81;
+
+/** Soft springs that hold skin to jaw and landmark targets. */
+export const ATTACHMENT_STIFFNESS_N_PER_M = 40;
+
+/**
+ * Generic Hill fibres. Activation stays internal and defaults to zero, so the
+ * neutral pose is an equilibrium. There is no muscle-activation panel.
+ */
+export const HILL_FIBRE = {
+  defaultActivation: 0,
+  activeWidth: 0.25,
+  passiveStiffness: 25,
+} as const;
+
+export type GenericFibre = {
+  muscleId: MuscleId;
+  a: number;
+  b: number;
+};
+
+function fibreChain(muscleId: MuscleId, landmarkIds: readonly number[], closed: boolean): GenericFibre[] {
+  const fibres: GenericFibre[] = [];
+  for (let index = 0; index < landmarkIds.length - 1; index += 1) {
+    fibres.push({ muscleId, a: landmarkIds[index], b: landmarkIds[index + 1] });
+  }
+  if (closed && landmarkIds.length > 2) {
+    fibres.push({ muscleId, a: landmarkIds[landmarkIds.length - 1], b: landmarkIds[0] });
+  }
+  return fibres;
+}
+
+export const GENERIC_FIBRE_SET: readonly GenericFibre[] = [
+  ...fibreChain("orbicularis-oris", LIP_LANDMARK_IDS, true),
+  ...fibreChain("orbicularis-oculi", EYE_LANDMARK_IDS, true),
+  ...fibreChain("frontalis", FOREHEAD_LANDMARK_IDS, false),
+];
