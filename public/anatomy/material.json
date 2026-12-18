@@ -1,0 +1,13 @@
+{
+  "youngsModulusPa": 15000,
+  "youngsModulusNote": "15 kPa placeholder",
+  "poissonRatio": 0.45,
+  "densityKgPerM3": 1050,
+  "units": {
+    "length": "m",
+    "mass": "kg",
+    "time": "s",
+    "up": "+y",
+    "outOfFace": "+z"
+  }
+}
