@@ -1,5 +1,6 @@
 import { SIMULATION_MODES, useSimulationMode } from '@/state/simulation-mode';
 import LandmarkControls from '@/components/simulation-mode/landmark-controls';
+import PhonemeTimeline from '@/components/simulation-mode/phoneme-timeline';
 
 const emptySlots = [
   {
@@ -71,14 +72,14 @@ export default function SimulationModeSwitch() {
               key={slot.id}
               aria-label={slot.title}
               data-testid={slot.testId}
-              data-slot={slot.id === 'landmark-dragging' ? 'active' : 'empty'}
+              data-slot="active"
               className="grid min-h-24 content-start gap-1 rounded-md border border-dashed border-border bg-secondary/40 p-3"
             >
               <h3 className="text-sm font-medium">{slot.title}</h3>
               {slot.id === 'landmark-dragging' ? (
                 <LandmarkControls mode={mode} />
               ) : (
-                <p className="text-xs text-muted-foreground">Empty slot</p>
+                <PhonemeTimeline mode={mode} />
               )}
             </section>
           ))}

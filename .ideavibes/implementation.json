@@ -186,6 +186,11 @@
       "number": 163,
       "title": "Drag landmarks and the jaw by hand",
       "body": "## Scope\n\nIn the new mode, let the user drag the reference control landmarks in the view: mouth corners, upper and lower lips, eyelids, eye corners, brows, and forehead, plus the jaw. Dragging sets that landmark's muscle target on the view plane and the solver moves the tissue toward it. Releasing the pointer leaves the target where it was dropped. Dragging is disabled in the current FaceCap and XPBD mode.\n\n## Files\n\nsrc/components/viewport/landmark-drag.ts; src/components/simulation-mode/landmark-controls.tsx\n\n## Dependencies\n\nDepends on: 0a0b86a5-23fa-4e12-b105-5b039cfcf6fc\n\n---\nUUID: 120a7fdd-a240-4eeb-95f2-be02801b84a8"
+    },
+    {
+      "number": 164,
+      "title": "Add the phoneme table and timeline",
+      "body": "## Scope\n\nIn the new mode, add the reference phoneme table and timeline, and nothing else from that page. The table has jaw in degrees and spread, protrude, close, and tuck in millimetres, for rest, A, E, I, O, U, M, F, TH, T, L, S, SH, R, W, K, Y, N, AA, EH, IY, UW, and V. Editing a row updates its preview. Each row can be added to a timeline. A text field builds a timeline from either a word, using the reference English spelling rules, or explicit phoneme names. Vowels default to 0.16 seconds and consonants to 0.09 seconds, with a rest pose at both ends. Playback blends neighbouring poses with minimum jerk and sends the pose to the tissue solver. The timeline can be cleared. This panel is hidden in the current mode and does not change the existing FaceCap phoneme presets.\n\n## Files\n\nsrc/domain/neo-tissue/visemes.ts; src/components/simulation-mode/phoneme-timeline.tsx\n\n## Dependencies\n\nDepends on: 0a0b86a5-23fa-4e12-b105-5b039cfcf6fc\n\n---\nUUID: 1342a6bd-9a0d-47ba-84aa-36357f591158"
     }
   ]
 }
