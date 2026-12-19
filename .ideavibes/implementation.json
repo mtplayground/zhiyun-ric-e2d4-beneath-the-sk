@@ -1,5 +1,5 @@
 {
-  "batch_id": "e88b17da-4dcb-48f5-b8f7-651ecf190fbc",
+  "batch_id": "65e5903d-3be4-4df2-927e-9dde23e177c4",
   "verification": "pending",
   "issues": [
     {
@@ -196,6 +196,11 @@
       "number": 165,
       "title": "Test the new mode without changing the current solver",
       "body": "## Scope\n\nAdd tests that the energy decreases on a gravity-only step, the neutral pose is an equilibrium with gravity off, a dragged lip landmark changes only that target, and the timeline for T reaches the T row between rest poses. Run the existing pose and XPBD tests and confirm they still describe the current mode. Do not weaken the current lip tests to accommodate the new mode.\n\n## Files\n\nsrc/domain/neo-tissue/; e2e/neo-tissue.spec.ts\n\n## Dependencies\n\nDepends on: 120a7fdd-a240-4eeb-95f2-be02801b84a8; 1342a6bd-9a0d-47ba-84aa-36357f591158\n\n---\nUUID: 14473709-5fc4-4638-9913-12a6cb4b8339"
+    },
+    {
+      "number": 173,
+      "title": "Show the MediaPipe face in the tissue view",
+      "body": "## Scope\n\nDraw the canonical face surface in the MediaPipe landmark panel, from public/data/canonical_face_model.obj, so the lips, nose, eyes, and jaw are visible behind the existing drag handles. The panel must not stay an empty black area with only dots. While MediaPipe tissue is selected, the main viewport must also keep a face inside the current camera frame, using the wrapped FaceCap skin at rest. If a tissue frame is invalid or the asset fails to load, keep the last valid face on screen and show the failure in the landmark panel as well as the viewport. Switching back to FaceCap + XPBD restores that mode's current view.\n\n## Files\n\nsrc/components/simulation-mode/landmark-controls.tsx; src/components/viewport/neo-tissue-runtime.tsx; src/components/viewport/face-viewport.tsx; src/domain/neo-tissue/embed.ts\n\n---\nUUID: 1a254c7c-94d2-4cad-b581-da557c90e5de"
     }
   ]
 }

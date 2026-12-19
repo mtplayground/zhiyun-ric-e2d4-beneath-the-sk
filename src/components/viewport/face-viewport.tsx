@@ -2,7 +2,7 @@ import { usePhysicsTelemetry, physicsStatusLabel, type PhysicsStatus } from '@/s
 import PhysicsDebugOverlay from './physics-debug-overlay';
 import { OFFSET_HEATMAP_MAX_MM } from './render-offset-layer';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   ACESFilmicToneMapping,
   SRGBColorSpace,
@@ -12,6 +12,7 @@ import { OrbitControls as OrbitControlsImpl } from 'three/examples/jsm/controls/
 
 import { usePhysicsState, OFFSET_MAGNIFICATIONS, type OffsetMagnification } from '@/state/physics-state';
 import { useSimulationMode } from '@/state/simulation-mode';
+import { getNeoTissueViewFailure, subscribeNeoTissueViewFailure } from '@/domain/neo-tissue/embed';
 import { cn } from '@/lib/utils';
 import { useGltfHeadAsset, type HeadAssetState } from './gltf-head-loader';
 import KinematicProviderRuntime, {
@@ -155,14 +156,12 @@ function ViewportScene({
   physicsEnabled,
   debugOverlay,
   mediapipeMode,
-  onNeoTissueFailure,
 }: {
   assetUrl: string;
   asset: HeadAssetState['asset'];
   physicsEnabled: boolean;
   debugOverlay: boolean;
   mediapipeMode: boolean;
-  onNeoTissueFailure: (message: string | null) => void;
   onAssetStateChange: (state: HeadAssetState) => void;
   onDiagnosticChange: (diagnostic: ProviderRuntimeDiagnostic | null) => void;
 }) {
@@ -184,7 +183,7 @@ function ViewportScene({
         onAssetStateChange={onAssetStateChange}
       />
       {mediapipeMode ? (
-        <NeoTissueRuntime asset={asset} onFailure={onNeoTissueFailure} />
+        <NeoTissueRuntime asset={asset} />
       ) : (
         <KinematicProviderRuntime
           physicsEnabled={physicsEnabled}
@@ -242,7 +241,11 @@ export default function FaceViewport({
   });
   const [providerDiagnostic, setProviderDiagnostic] =
     useState<ProviderRuntimeDiagnostic | null>(null);
-  const [neoTissueFailure, setNeoTissueFailure] = useState<string | null>(null);
+  const neoTissueFailure = useSyncExternalStore(
+    subscribeNeoTissueViewFailure,
+    getNeoTissueViewFailure,
+    getNeoTissueViewFailure,
+  );
   const handleAssetStateChange = useCallback((state: HeadAssetState) => {
     setHeadAsset(state);
   }, []);
@@ -257,7 +260,6 @@ export default function FaceViewport({
   }), [headAsset.asset]);
   useEffect(() => {
     headAsset.asset?.applyVertexDeltas();
-    if (facecapSolver) setNeoTissueFailure(null);
   }, [facecapSolver, headAsset.asset]);
   const morphTargetCount = headAsset.asset?.morphTargetNames.length ?? 0;
   const statusLabel =
@@ -288,7 +290,6 @@ export default function FaceViewport({
           debugOverlay={physicsActive && debugOverlay}
           physicsEnabled={physicsApplies}
           mediapipeMode={!facecapSolver}
-          onNeoTissueFailure={setNeoTissueFailure}
           assetUrl={assetUrl}
           asset={headAsset.asset}
           onAssetStateChange={handleAssetStateChange}

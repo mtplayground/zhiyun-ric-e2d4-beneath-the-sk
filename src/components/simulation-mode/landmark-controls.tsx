@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
 
 import {
   JAW_LANDMARK_ID,
@@ -11,15 +11,22 @@ import {
   type Vec3,
 } from "@/components/viewport/landmark-drag";
 import { parseCanonicalFaceObj } from "@/domain/neo-tissue/build-body";
-import { getNeoTissuePoseInput, setNeoTissuePoseInput } from "@/domain/neo-tissue/embed";
+import {
+  canonicalFaceSurfacePath,
+  getNeoTissuePoseInput,
+  getNeoTissueViewFailure,
+  reportNeoTissueViewFailure,
+  setNeoTissuePoseInput,
+  subscribeNeoTissueViewFailure,
+} from "@/domain/neo-tissue/embed";
 
 const CANONICAL_FACE_URL = "/data/canonical_face_model.obj";
 
 export default function LandmarkControls({ mode }: { mode: string }) {
   const enabled = dragEnabledForMode(mode);
   const labelId = useId();
-  const [rest, setRest] = useState<Float64Array | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [surface, setSurface] = useState<{ positions: Float64Array; triangles: Uint32Array } | null>(null);
+  const failure = useSyncExternalStore(subscribeNeoTissueViewFailure, getNeoTissueViewFailure, getNeoTissueViewFailure);
 
   useEffect(() => {
     if (!enabled) return undefined;
@@ -30,10 +37,14 @@ export default function LandmarkControls({ mode }: { mode: string }) {
         return response.text();
       })
       .then((objText) => {
-        if (!cancelled) setRest(parseCanonicalFaceObj(objText).positions);
+        if (cancelled) return;
+        const parsed = parseCanonicalFaceObj(objText);
+        setSurface({ positions: parsed.positions, triangles: parsed.triangles });
       })
       .catch((error: unknown) => {
-        if (!cancelled) setFailure(error instanceof Error ? error.message : "Reference landmarks failed to load");
+        if (!cancelled) {
+          reportNeoTissueViewFailure(error instanceof Error ? error.message : "Reference landmarks failed to load");
+        }
       });
     return () => {
       cancelled = true;
@@ -42,8 +53,10 @@ export default function LandmarkControls({ mode }: { mode: string }) {
 
   if (!enabled) return null;
 
+  const rest = surface?.positions ?? null;
   const ids = REFERENCE_CONTROL_LANDMARKS.map((landmark) => landmark.id);
   const bounds = rest ? boundsOf(rest, ids) : null;
+  const facePath = surface && bounds ? canonicalFaceSurfacePath(surface.positions, surface.triangles, bounds) : "";
 
   function dropTarget(landmarkId: number, localX: number, localY: number, width: number, height: number) {
     if (!enabled || !rest || !bounds) return;
@@ -61,12 +74,27 @@ export default function LandmarkControls({ mode }: { mode: string }) {
       <p id={labelId} className="text-xs text-muted-foreground">
         Drag a reference landmark on the view plane. The solver keeps the target where you release it.
       </p>
-      {failure ? <p role="alert">{failure}</p> : null}
+      {failure ? (
+        <p role="alert" data-testid="landmark-face-error">
+          {failure}
+        </p>
+      ) : null}
       <div
-        className="relative h-56 rounded-md border border-border bg-background"
+        className="relative h-56 overflow-hidden rounded-md border border-border bg-background"
         data-testid="landmark-drag-view"
         aria-labelledby={labelId}
       >
+        {facePath ? (
+          <svg
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute inset-0 h-full w-full"
+            data-testid="landmark-face-surface"
+            aria-hidden="true"
+          >
+            <path d={facePath} fill="rgba(148,163,184,0.38)" stroke="rgba(226,232,240,0.72)" strokeWidth="0.35" />
+          </svg>
+        ) : null}
         {rest && bounds
           ? REFERENCE_CONTROL_LANDMARKS.map((landmark) => {
               const x = rest[landmark.id * 3];

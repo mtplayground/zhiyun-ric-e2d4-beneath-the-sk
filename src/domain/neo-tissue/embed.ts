@@ -35,6 +35,84 @@ export function subscribeNeoTissuePoseInput(listener: () => void) {
   return () => poseListeners.delete(listener);
 }
 
+let viewFailure: string | null = null;
+const viewFailureListeners = new Set<() => void>();
+
+/** Shared tissue-view failure for the landmark panel and the main viewport. */
+export function getNeoTissueViewFailure() {
+  return viewFailure;
+}
+
+export function reportNeoTissueViewFailure(message: string | null) {
+  if (viewFailure === message) return;
+  viewFailure = message;
+  viewFailureListeners.forEach((listener) => listener());
+}
+
+export function subscribeNeoTissueViewFailure(listener: () => void) {
+  viewFailureListeners.add(listener);
+  return () => viewFailureListeners.delete(listener);
+}
+
+export type FaceViewBounds = {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+};
+
+/** Project the canonical face triangles into the landmark panel's view plane. */
+export function canonicalFaceSurfacePath(
+  positions: ArrayLike<number>,
+  triangles: ArrayLike<number>,
+  bounds: FaceViewBounds,
+): string {
+  const width = Math.max(bounds.maxX - bounds.minX, 1e-6);
+  const height = Math.max(bounds.maxY - bounds.minY, 1e-6);
+  let path = "";
+  for (let face = 0; face < triangles.length; face += 3) {
+    const corners = [triangles[face], triangles[face + 1], triangles[face + 2]];
+    const points = corners.map((id) => {
+      const x = ((positions[id * 3] - bounds.minX) / width) * 100;
+      const y = ((bounds.maxY - positions[id * 3 + 1]) / height) * 100;
+      return x.toFixed(2) + "," + y.toFixed(2);
+    });
+    path += "M" + points[0] + "L" + points[1] + "L" + points[2] + "Z";
+  }
+  return path;
+}
+
+/** True when wrapped offsets stay near the rest Face Cap skin already framed by the camera. */
+export function wrappedFaceStaysInCamera(offsets: ArrayLike<number>, faceLocal: ArrayLike<number>) {
+  if (offsets.length !== faceLocal.length || offsets.length < 3 || offsets.length % 3 !== 0) return false;
+  const count = faceLocal.length / 3;
+  let centerX = 0;
+  let centerY = 0;
+  let centerZ = 0;
+  for (let index = 0; index < count; index += 1) {
+    centerX += faceLocal[index * 3];
+    centerY += faceLocal[index * 3 + 1];
+    centerZ += faceLocal[index * 3 + 2];
+  }
+  centerX /= count;
+  centerY /= count;
+  centerZ /= count;
+  let radiusSquared = 0;
+  for (let index = 0; index < count; index += 1) {
+    const dx = faceLocal[index * 3] - centerX;
+    const dy = faceLocal[index * 3 + 1] - centerY;
+    const dz = faceLocal[index * 3 + 2] - centerZ;
+    radiusSquared += dx * dx + dy * dy + dz * dz;
+  }
+  const radius = Math.sqrt(radiusSquared / count);
+  if (!(radius > 0)) return false;
+  const limit = radius * 0.2;
+  for (let index = 0; index < offsets.length; index += 1) {
+    if (!Number.isFinite(offsets[index]) || Math.abs(offsets[index]) > limit) return false;
+  }
+  return true;
+}
+
 export type FaceCapTissueEmbedding = {
   vertexCount: number;
   triangles: Uint32Array;
