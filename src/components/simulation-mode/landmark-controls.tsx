@@ -17,6 +17,7 @@ import {
   getNeoTissueViewFailure,
   reportNeoTissueViewFailure,
   setNeoTissuePoseInput,
+  subscribeNeoTissuePoseInput,
   subscribeNeoTissueViewFailure,
 } from "@/domain/neo-tissue/embed";
 
@@ -27,6 +28,7 @@ export default function LandmarkControls({ mode }: { mode: string }) {
   const labelId = useId();
   const [surface, setSurface] = useState<{ positions: Float64Array; triangles: Uint32Array } | null>(null);
   const failure = useSyncExternalStore(subscribeNeoTissueViewFailure, getNeoTissueViewFailure, getNeoTissueViewFailure);
+  const pose = useSyncExternalStore(subscribeNeoTissuePoseInput, getNeoTissuePoseInput, getNeoTissuePoseInput);
 
   useEffect(() => {
     if (!enabled) return undefined;
@@ -56,7 +58,9 @@ export default function LandmarkControls({ mode }: { mode: string }) {
   const rest = surface?.positions ?? null;
   const ids = REFERENCE_CONTROL_LANDMARKS.map((landmark) => landmark.id);
   const bounds = rest ? boundsOf(rest, ids) : null;
-  const facePath = surface && bounds ? canonicalFaceSurfacePath(surface.positions, surface.triangles, bounds) : "";
+  const shown =
+    rest && pose.landmarkTargets && pose.landmarkTargets.length === rest.length ? pose.landmarkTargets : rest;
+  const facePath = shown && surface && bounds ? canonicalFaceSurfacePath(shown, surface.triangles, bounds) : "";
 
   function dropTarget(landmarkId: number, localX: number, localY: number, width: number, height: number) {
     if (!enabled || !rest || !bounds) return;
@@ -95,10 +99,10 @@ export default function LandmarkControls({ mode }: { mode: string }) {
             <path d={facePath} fill="rgba(148,163,184,0.38)" stroke="rgba(226,232,240,0.72)" strokeWidth="0.35" />
           </svg>
         ) : null}
-        {rest && bounds
+        {rest && shown && bounds
           ? REFERENCE_CONTROL_LANDMARKS.map((landmark) => {
-              const x = rest[landmark.id * 3];
-              const y = rest[landmark.id * 3 + 1];
+              const x = shown[landmark.id * 3];
+              const y = shown[landmark.id * 3 + 1];
               const left = ((x - bounds.minX) / Math.max(bounds.maxX - bounds.minX, 1e-6)) * 100;
               const top = ((bounds.maxY - y) / Math.max(bounds.maxY - bounds.minY, 1e-6)) * 100;
               return (

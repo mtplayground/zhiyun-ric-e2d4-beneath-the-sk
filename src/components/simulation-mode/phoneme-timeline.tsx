@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { parseCanonicalFaceObj } from "@/domain/neo-tissue/build-body";
-import { getNeoTissuePoseInput, setNeoTissuePoseInput } from "@/domain/neo-tissue/embed";
+import { setNeoTissuePoseInput } from "@/domain/neo-tissue/embed";
 import {
   PHONEME_NAMES,
   REFERENCE_PHONEME_TABLE,
@@ -67,11 +67,15 @@ export default function PhonemeTimeline({ mode }: { mode: string }) {
   if (mode !== "mediapipe-tissue") return null;
 
   function sendPose(pose: VisemePose, positions: Float64Array | null) {
-    const current = getNeoTissuePoseInput();
     setNeoTissuePoseInput({
       jawAngle: poseToJawRadians(pose),
-      landmarkTargets: positions ? poseToLandmarkTargets(pose, positions) : current.landmarkTargets,
+      landmarkTargets: positions ? poseToLandmarkTargets(pose, positions) : null,
     });
+  }
+
+  function poseRest() {
+    setPreview("rest");
+    sendPose(referencePose("rest"), rest);
   }
 
   function edit(name: PhonemeName, key: (typeof fields)[number][0], value: number) {
@@ -118,14 +122,16 @@ export default function PhonemeTimeline({ mode }: { mode: string }) {
                   <button
                     type="button"
                     className="rounded border border-border px-2 py-1"
-                    onClick={() =>
+                    onClick={() => {
                       setCues((current) => {
                         const middle = current.filter(
                           (cue, index) => cue.name !== "rest" || (index !== 0 && index !== current.length - 1),
                         );
                         return timelineFromPhonemes([...middle.map((cue) => cue.name), row.name], rows);
-                      })
-                    }
+                      });
+                      setPreview(row.name);
+                      sendPose(row, rest);
+                    }}
                   >
                     Add
                   </button>
@@ -147,20 +153,36 @@ export default function PhonemeTimeline({ mode }: { mode: string }) {
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
+          data-testid="phoneme-build"
           className="rounded border border-border px-2 py-1 text-xs"
-          onClick={() => setCues(timelineFromPhonemes(parsePhonemeText(text), rows))}
+          onClick={() => {
+            const next = timelineFromPhonemes(parsePhonemeText(text), rows);
+            setCues(next);
+            const posed = next.find((cue) => cue.name !== "rest")?.pose ?? referencePose("rest");
+            setPreview(posed.name);
+            sendPose(posed, rest);
+          }}
         >
           Build timeline
         </button>
-        <button type="button" className="rounded border border-border px-2 py-1 text-xs" onClick={() => setPlaying(true)} disabled={cues.length === 0}>
-          Play
+        <button
+          type="button"
+          data-testid="phoneme-play"
+          className="rounded border border-border px-2 py-1 text-xs"
+          aria-pressed={playing}
+          onClick={() => setPlaying(true)}
+          disabled={cues.length === 0 || playing}
+        >
+          {playing ? "Playing" : "Play"}
         </button>
         <button
           type="button"
+          data-testid="phoneme-clear"
           className="rounded border border-border px-2 py-1 text-xs"
           onClick={() => {
             setCues([]);
             setPlaying(false);
+            poseRest();
           }}
         >
           Clear
