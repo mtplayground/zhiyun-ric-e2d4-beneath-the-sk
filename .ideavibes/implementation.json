@@ -201,6 +201,11 @@
       "number": 173,
       "title": "Show the MediaPipe face in the tissue view",
       "body": "## Scope\n\nDraw the canonical face surface in the MediaPipe landmark panel, from public/data/canonical_face_model.obj, so the lips, nose, eyes, and jaw are visible behind the existing drag handles. The panel must not stay an empty black area with only dots. While MediaPipe tissue is selected, the main viewport must also keep a face inside the current camera frame, using the wrapped FaceCap skin at rest. If a tissue frame is invalid or the asset fails to load, keep the last valid face on screen and show the failure in the landmark panel as well as the viewport. Switching back to FaceCap + XPBD restores that mode's current view.\n\n## Files\n\nsrc/components/simulation-mode/landmark-controls.tsx; src/components/viewport/neo-tissue-runtime.tsx; src/components/viewport/face-viewport.tsx; src/domain/neo-tissue/embed.ts\n\n---\nUUID: 1a254c7c-94d2-4cad-b581-da557c90e5de"
+    },
+    {
+      "number": 174,
+      "title": "Drive the visible face from the timeline buttons",
+      "body": "## Scope\n\nMake the phoneme controls move the face drawn by the previous issue, and move the landmark handles with it. Build timeline, and each row's Add, update the cue list and pose the face. For the text i, the list remains rest 0.09s, I 0.16s, rest 0.09s. Play animates those cues with the current timing: vowels 0.16 s, consonants 0.09 s, rest at both ends, and the existing minimum-jerk blend. The face and the handles move during playback, and Play shows that playback is running. Clear empties the cue list, stops playback, and returns the face and the handles to rest. Extend the MediaPipe browser test so the view contains a face surface, Play moves a mouth landmark, and Clear restores that landmark and removes the cues. Do not change the FaceCap phoneme presets or the XPBD solver.\n\n## Files\n\nsrc/components/simulation-mode/phoneme-timeline.tsx; src/components/simulation-mode/landmark-controls.tsx; e2e/neo-tissue.spec.ts\n\n## Dependencies\n\nDepends on: 1a254c7c-94d2-4cad-b581-da557c90e5de\n\n---\nUUID: 205d4889-557a-430e-b05a-3ddfd6a765a8"
     }
   ]
 }
