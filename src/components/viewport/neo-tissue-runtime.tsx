@@ -7,7 +7,9 @@ import {
   embedFaceCapOnTissue,
   evaluateFaceCapOffsets,
   getNeoTissuePoseInput,
+  reportNeoTissueViewFailure,
   type FaceCapTissueEmbedding,
+  wrappedFaceStaysInCamera,
 } from "@/domain/neo-tissue/embed";
 import { buildNeoTissueModel, type NeoTissueModel } from "@/domain/neo-tissue/model";
 import {
@@ -22,10 +24,8 @@ const CANONICAL_FACE_URL = "/data/canonical_face_model.obj";
 
 export default function NeoTissueRuntime({
   asset,
-  onFailure,
 }: {
   asset: LoadedHeadAsset | null;
-  onFailure: (message: string | null) => void;
 }) {
   const session = useRef<{
     body: NeoTissueBody;
@@ -33,13 +33,14 @@ export default function NeoTissueRuntime({
     state: NeoTissueState;
     embedding: FaceCapTissueEmbedding;
     faceLocal: Float32Array;
+    restSkin: Float64Array;
+    lastValidOffsets: Float32Array;
   } | null>(null);
 
   useEffect(() => {
     const face = asset?.physicsFace;
     if (!asset || !face) return undefined;
     let cancelled = false;
-    onFailure(null);
     asset.applyBlendshapeWeights({});
     const positions = face.geometry.getAttribute("position");
     const faceLocal = new Float32Array(positions.count * 3);
@@ -59,26 +60,35 @@ export default function NeoTissueRuntime({
         const surface = parseCanonicalFaceObj(objText);
         const body = buildNeoTissueBody(objText);
         const model = buildNeoTissueModel(body);
+        const embedding = embedFaceCapOnTissue(faceLocal, surface.positions, surface.triangles);
+        const restOffsets = evaluateFaceCapOffsets(embedding, surface.positions, faceLocal);
+        if (!wrappedFaceStaysInCamera(restOffsets, faceLocal)) {
+          throw new Error("Wrapped Face Cap skin at rest left the camera frame");
+        }
+        asset.applyVertexDeltas({ positions: restOffsets });
         session.current = {
           body,
           model,
           state: createNeoTissueState(model),
-          embedding: embedFaceCapOnTissue(faceLocal, surface.positions, surface.triangles),
+          embedding,
           faceLocal,
+          restSkin: surface.positions,
+          lastValidOffsets: restOffsets,
         };
+        reportNeoTissueViewFailure(null);
       })
       .catch((error: unknown) => {
         if (cancelled) return;
-        session.current = null;
-        onFailure(error instanceof Error ? error.message : "MediaPipe tissue asset failed to load");
+        reportNeoTissueViewFailure(error instanceof Error ? error.message : "MediaPipe tissue asset failed to load");
       });
 
     return () => {
       cancelled = true;
       session.current = null;
+      reportNeoTissueViewFailure(null);
       asset.applyVertexDeltas();
     };
-  }, [asset, onFailure]);
+  }, [asset]);
 
   useFrame((_, delta) => {
     const current = session.current;
@@ -90,12 +100,30 @@ export default function NeoTissueRuntime({
       jawTargets: applyJawAngle(current.body, pose.jawAngle),
       landmarkTargets: pose.landmarkTargets,
     };
-    solveNeoTissueFrameOnMainThread(current.model, current.state, frame);
-    const skin = current.state.positions.subarray(0, current.body.landmarkCount * 3);
+    const solved = solveNeoTissueFrameOnMainThread(current.model, current.state, frame);
+    const skin = solved.positions.subarray(0, current.body.landmarkCount * 3);
     asset.applyBlendshapeWeights({});
-    asset.applyVertexDeltas({
-      positions: evaluateFaceCapOffsets(current.embedding, skin, current.faceLocal),
-    });
+    let offsets: Float32Array;
+    try {
+      offsets = evaluateFaceCapOffsets(current.embedding, skin, current.faceLocal);
+    } catch (error: unknown) {
+      reportNeoTissueViewFailure(error instanceof Error ? error.message : "Tissue frame is invalid");
+      asset.applyVertexDeltas({ positions: current.lastValidOffsets });
+      return;
+    }
+    if (!solved.accepted || !wrappedFaceStaysInCamera(offsets, current.faceLocal)) {
+      const restOffsets = evaluateFaceCapOffsets(current.embedding, current.restSkin, current.faceLocal);
+      const kept = wrappedFaceStaysInCamera(current.lastValidOffsets, current.faceLocal)
+        ? current.lastValidOffsets
+        : restOffsets;
+      current.lastValidOffsets = kept;
+      asset.applyVertexDeltas({ positions: kept });
+      reportNeoTissueViewFailure("Tissue frame is invalid. Showing the last valid face.");
+      return;
+    }
+    current.lastValidOffsets = offsets;
+    asset.applyVertexDeltas({ positions: offsets });
+    reportNeoTissueViewFailure(null);
   });
 
   return null;
