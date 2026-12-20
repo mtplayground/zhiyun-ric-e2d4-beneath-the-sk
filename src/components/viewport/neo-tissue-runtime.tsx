@@ -280,7 +280,7 @@ function FrameCamera({
   }, [camera, hit, interactive, onViewPlane, pointer, raycaster]);
 
   useFrame(() => {
-    frameHeadCamera(camera, size.width, size.height, head);
+    frameHeadCamera(camera as PerspectiveCamera, size.width, size.height, head);
     if (!interactive) return;
     const skin = getNeoTissueSkin();
     const pose = getNeoTissuePoseInput();
