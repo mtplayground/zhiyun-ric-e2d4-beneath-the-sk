@@ -1,3 +1,4 @@
+import type { DisplayHeadGeometry } from "@/domain/neo-tissue/head-surface";
 export type NeoTissuePoseInput = {
   jawAngle: number;
   landmarkTargets: Float64Array | null;
@@ -52,6 +53,39 @@ export function reportNeoTissueViewFailure(message: string | null) {
 export function subscribeNeoTissueViewFailure(listener: () => void) {
   viewFailureListeners.add(listener);
   return () => viewFailureListeners.delete(listener);
+}
+
+let displayHead: DisplayHeadGeometry | null = null;
+let displaySkin: Float64Array | null = null;
+const displayListeners = new Set<() => void>();
+
+/** Last successfully built display head. A failed rebuild keeps this mesh. */
+export function getDisplayHead() {
+  return displayHead;
+}
+
+/** Solved face landmarks. The cranium does not follow this buffer. */
+export function getNeoTissueSkin() {
+  return displaySkin;
+}
+
+export function publishDisplayHead(head: DisplayHeadGeometry) {
+  displayHead = head;
+  displayListeners.forEach((listener) => listener());
+}
+
+export function publishNeoTissueSkin(skin: ArrayLike<number>) {
+  if (!displaySkin || displaySkin.length !== skin.length) {
+    displaySkin = Float64Array.from(skin);
+    displayListeners.forEach((listener) => listener());
+    return;
+  }
+  for (let index = 0; index < skin.length; index += 1) displaySkin[index] = skin[index];
+}
+
+export function subscribeDisplayHead(listener: () => void) {
+  displayListeners.add(listener);
+  return () => displayListeners.delete(listener);
 }
 
 export type FaceViewBounds = {

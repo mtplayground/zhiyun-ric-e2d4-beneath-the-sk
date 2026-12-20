@@ -19,7 +19,7 @@ import KinematicProviderRuntime, {
   type ProviderRuntimeDiagnostic,
   type ProviderRuntimeDiagnosticTone,
 } from './kinematic-provider-runtime';
-import NeoTissueRuntime from './neo-tissue-runtime';
+import { ShadedHeadCanvas } from './neo-tissue-runtime';
 
 type FaceViewportProps = {
   activePoseLabel: string;
@@ -155,13 +155,11 @@ function ViewportScene({
   onDiagnosticChange,
   physicsEnabled,
   debugOverlay,
-  mediapipeMode,
 }: {
   assetUrl: string;
   asset: HeadAssetState['asset'];
   physicsEnabled: boolean;
   debugOverlay: boolean;
-  mediapipeMode: boolean;
   onAssetStateChange: (state: HeadAssetState) => void;
   onDiagnosticChange: (diagnostic: ProviderRuntimeDiagnostic | null) => void;
 }) {
@@ -182,17 +180,13 @@ function ViewportScene({
         assetUrl={assetUrl}
         onAssetStateChange={onAssetStateChange}
       />
-      {mediapipeMode ? (
-        <NeoTissueRuntime asset={asset} />
-      ) : (
-        <KinematicProviderRuntime
-          physicsEnabled={physicsEnabled}
-          asset={asset}
-          assetUrl={assetUrl}
-          onDiagnosticChange={onDiagnosticChange}
-        />
-      )}
-      {!mediapipeMode && physicsEnabled && debugOverlay && asset?.physicsFace ? <PhysicsDebugOverlay face={asset.physicsFace} /> : null}
+      <KinematicProviderRuntime
+        physicsEnabled={physicsEnabled}
+        asset={asset}
+        assetUrl={assetUrl}
+        onDiagnosticChange={onDiagnosticChange}
+      />
+      {physicsEnabled && debugOverlay && asset?.physicsFace ? <PhysicsDebugOverlay face={asset.physicsFace} /> : null}
       <OrbitCameraControls />
     </>
   );
@@ -276,26 +270,34 @@ export default function FaceViewport({
       className="relative h-[23rem] min-h-[23rem] overflow-hidden rounded-md bg-background md:h-[27rem] xl:h-[30rem]"
       data-testid="three-viewport"
     >
-      <Canvas
-        camera={{ position: [0, 0.2, 4.4], fov: 35, near: 0.1, far: 100 }}
-        dpr={[1, 2]}
-        gl={{ antialias: true, alpha: false, preserveDrawingBuffer: true }}
-        onCreated={({ gl }) => {
-          gl.outputColorSpace = SRGBColorSpace;
-          gl.toneMapping = ACESFilmicToneMapping;
-          gl.toneMappingExposure = 1.05;
-        }}
-      >
-        <ViewportScene
-          debugOverlay={physicsActive && debugOverlay}
-          physicsEnabled={physicsApplies}
-          mediapipeMode={!facecapSolver}
-          assetUrl={assetUrl}
-          asset={headAsset.asset}
-          onAssetStateChange={handleAssetStateChange}
-          onDiagnosticChange={handleProviderDiagnosticChange}
-        />
-      </Canvas>
+      <div className={facecapSolver ? 'absolute inset-0' : 'hidden'} data-testid="facecap-view">
+        <Canvas
+          data-testid="facecap-mesh"
+          data-loaded={headAsset.status === 'loaded' ? 'true' : 'false'}
+          camera={{ position: [0, 0.2, 4.4], fov: 35, near: 0.1, far: 100 }}
+          dpr={[1, 2]}
+          gl={{ antialias: true, alpha: false, preserveDrawingBuffer: true }}
+          onCreated={({ gl }) => {
+            gl.outputColorSpace = SRGBColorSpace;
+            gl.toneMapping = ACESFilmicToneMapping;
+            gl.toneMappingExposure = 1.05;
+          }}
+        >
+          <ViewportScene
+            debugOverlay={physicsActive && debugOverlay}
+            physicsEnabled={physicsApplies}
+            assetUrl={assetUrl}
+            asset={headAsset.asset}
+            onAssetStateChange={handleAssetStateChange}
+            onDiagnosticChange={handleProviderDiagnosticChange}
+          />
+        </Canvas>
+      </div>
+      {!facecapSolver ? (
+        <div className="absolute inset-0 flex items-center justify-center">
+          <ShadedHeadCanvas withSolver />
+        </div>
+      ) : null}
       {!facecapSolver && neoTissueFailure ? (
         <p
           role="alert"

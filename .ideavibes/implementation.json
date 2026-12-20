@@ -1,5 +1,5 @@
 {
-  "batch_id": "65e5903d-3be4-4df2-927e-9dde23e177c4",
+  "batch_id": "e5e6a7a4-1bf1-42f7-941c-04e5afb9dd7a",
   "verification": "pending",
   "issues": [
     {
@@ -206,6 +206,11 @@
       "number": 174,
       "title": "Drive the visible face from the timeline buttons",
       "body": "## Scope\n\nMake the phoneme controls move the face drawn by the previous issue, and move the landmark handles with it. Build timeline, and each row's Add, update the cue list and pose the face. For the text i, the list remains rest 0.09s, I 0.16s, rest 0.09s. Play animates those cues with the current timing: vowels 0.16 s, consonants 0.09 s, rest at both ends, and the existing minimum-jerk blend. The face and the handles move during playback, and Play shows that playback is running. Clear empties the cue list, stops playback, and returns the face and the handles to rest. Extend the MediaPipe browser test so the view contains a face surface, Play moves a mouth landmark, and Clear restores that landmark and removes the cues. Do not change the FaceCap phoneme presets or the XPBD solver.\n\n## Files\n\nsrc/components/simulation-mode/phoneme-timeline.tsx; src/components/simulation-mode/landmark-controls.tsx; e2e/neo-tissue.spec.ts\n\n## Dependencies\n\nDepends on: 1a254c7c-94d2-4cad-b581-da557c90e5de\n\n---\nUUID: 205d4889-557a-430e-b05a-3ddfd6a765a8"
+    },
+    {
+      "number": 177,
+      "title": "Show the whole MediaPipe head with shaded skin",
+      "body": "## Scope\n\nReplace the stretched flat face in the landmark panel with a 3D head that matches https://github.com/Ryan4399m/face-web-sim and the supplied reference image. Close the existing MediaPipe face mask with a generated cranium so the whole head is visible rather than an open oval. The cranium is display geometry joined to the face boundary and must be reimplemented in this project. The current tissue solver still moves the face, and the back of the head stays rigid. Draw solid shaded skin in a warm skin tone, not a wireframe. Keep the head's real proportions and letterbox it inside the panel instead of stretching it to the panel width. Frame the camera so the skull and chin stay inside the view at rest and during playback. Add display-only eyes, with white sclera and a dark iris, and simple rigid ears. Neither enters the solver. Draw the existing drag landmarks as spheres on the skin: amber for the forehead and eyes, yellow for the outer lip, and green for the inner lip. Dragging still sets a target on the view plane, and releasing leaves it there. While MediaPipe tissue mode is selected, show this same head in the main viewport and hide the FaceCap mesh there. Playback and Clear move and reset the head with the landmarks. Switching back to FaceCap + XPBD restores that mode's current view immediately. If the head cannot be built, keep the last valid head and show the existing failure message. Extend the MediaPipe browser test so both views contain this shaded head, its width-to-height ratio stays within 15 percent of the head mesh, Play on the text A moves a lip, and Clear returns it to rest. The FaceCap mode must still show the FaceCap mesh.\n\n## Files\n\nsrc/components/simulation-mode/landmark-controls.tsx; src/domain/neo-tissue/head-surface.ts; src/components/viewport/neo-tissue-runtime.tsx; src/components/viewport/face-viewport.tsx; e2e/neo-tissue.spec.ts\n\n---\nUUID: 210d5453-9802-4f21-8c71-2bf6f424a2c7"
     }
   ]
 }
