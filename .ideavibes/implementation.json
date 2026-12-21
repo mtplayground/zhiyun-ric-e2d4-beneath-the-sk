@@ -1,5 +1,5 @@
 {
-  "batch_id": "e5e6a7a4-1bf1-42f7-941c-04e5afb9dd7a",
+  "batch_id": "88ff2707-3fbc-459f-8873-ee906039a473",
   "verification": "pending",
   "issues": [
     {
@@ -211,6 +211,11 @@
       "number": 177,
       "title": "Show the whole MediaPipe head with shaded skin",
       "body": "## Scope\n\nReplace the stretched flat face in the landmark panel with a 3D head that matches https://github.com/Ryan4399m/face-web-sim and the supplied reference image. Close the existing MediaPipe face mask with a generated cranium so the whole head is visible rather than an open oval. The cranium is display geometry joined to the face boundary and must be reimplemented in this project. The current tissue solver still moves the face, and the back of the head stays rigid. Draw solid shaded skin in a warm skin tone, not a wireframe. Keep the head's real proportions and letterbox it inside the panel instead of stretching it to the panel width. Frame the camera so the skull and chin stay inside the view at rest and during playback. Add display-only eyes, with white sclera and a dark iris, and simple rigid ears. Neither enters the solver. Draw the existing drag landmarks as spheres on the skin: amber for the forehead and eyes, yellow for the outer lip, and green for the inner lip. Dragging still sets a target on the view plane, and releasing leaves it there. While MediaPipe tissue mode is selected, show this same head in the main viewport and hide the FaceCap mesh there. Playback and Clear move and reset the head with the landmarks. Switching back to FaceCap + XPBD restores that mode's current view immediately. If the head cannot be built, keep the last valid head and show the existing failure message. Extend the MediaPipe browser test so both views contain this shaded head, its width-to-height ratio stays within 15 percent of the head mesh, Play on the text A moves a lip, and Clear returns it to rest. The FaceCap mode must still show the FaceCap mesh.\n\n## Files\n\nsrc/components/simulation-mode/landmark-controls.tsx; src/domain/neo-tissue/head-surface.ts; src/components/viewport/neo-tissue-runtime.tsx; src/components/viewport/face-viewport.tsx; e2e/neo-tissue.spec.ts\n\n---\nUUID: 210d5453-9802-4f21-8c71-2bf6f424a2c7"
+    },
+    {
+      "number": 179,
+      "title": "Orbit the MediaPipe head with the mouse",
+      "body": "## Scope\n\nLet the user change the viewing angle of the shaded MediaPipe head with the mouse. Today frameHeadCamera runs every frame and puts the camera back in front of the head, so the view stays locked. Frame the head once, when it loads or the view size changes, so the whole head still fits. After that, leave the camera under orbit controls. Dragging on the head canvas orbits around the head center. The wheel zooms. Use the same feel as the FaceCap view: damped orbit, no pan, and a limit that keeps the camera from flipping under the head. Set the near and far distances from this head's own size so the whole head stays in frame. Apply this to both MediaPipe canvases, the landmark panel and the main viewport. Dragging a landmark handle still moves that landmark, not the camera. After the camera has turned, a drag maps onto the plane facing the camera through that landmark, not onto the original front plane. The handles stay on their landmarks as the view turns. FaceCap + XPBD keeps its current orbit and mesh. Extend the MediaPipe browser test: dragging across the shaded head changes the camera angle away from the front view, and a landmark handle still sits on its landmark afterward.\n\n## Files\n\nsrc/components/viewport/neo-tissue-runtime.tsx; e2e/neo-tissue.spec.ts\n\n---\nUUID: 221768ea-0120-40e9-b9cc-0f85cc6f04c6"
     }
   ]
 }

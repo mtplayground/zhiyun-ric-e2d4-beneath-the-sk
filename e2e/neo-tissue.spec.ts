@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 async function expectLetterboxed(head: Locator) {
   await expect(head).toBeVisible();
@@ -57,6 +57,30 @@ test("MediaPipe mode shows a shaded head and restores the FaceCap mesh", async (
   await expect(cues.locator("li")).toHaveCount(0);
   await expect.poll(async () => mouth.getAttribute("data-x")).toBe(restX);
 
+  const landmarkHead = page.getByTestId("landmark-drag-view").getByTestId("shaded-head");
+  const viewportHead = page.getByTestId("three-viewport").getByTestId("shaded-head");
+  await expect.poll(async () => landmarkHead.getAttribute("data-view-yaw")).toBe("0.000");
+  await expect.poll(async () => viewportHead.getAttribute("data-view-yaw")).toBe("0.000");
+  const mouthBoxBefore = await mouth.boundingBox();
+  const mouthWorldX = await mouth.getAttribute("data-x");
+  await dragAcrossHead(page, landmarkHead);
+  await expect.poll(async () => Math.abs(Number(await landmarkHead.getAttribute("data-view-yaw"))), { timeout: 2000 }).toBeGreaterThan(0.08);
+  await expect.poll(async () => mouth.getAttribute("data-x")).toBe(mouthWorldX);
+  const mouthBoxAfter = await mouth.boundingBox();
+  expect(mouthBoxBefore && mouthBoxAfter).toBeTruthy();
+  expect(Math.hypot(mouthBoxAfter!.x - mouthBoxBefore!.x, mouthBoxAfter!.y - mouthBoxBefore!.y)).toBeGreaterThan(4);
+  const headBox = await landmarkHead.boundingBox();
+  expect(headBox).toBeTruthy();
+  const handleX = mouthBoxAfter!.x + mouthBoxAfter!.width / 2;
+  const handleY = mouthBoxAfter!.y + mouthBoxAfter!.height / 2;
+  expect(handleX).toBeGreaterThan(headBox!.x);
+  expect(handleX).toBeLessThan(headBox!.x + headBox!.width);
+  expect(handleY).toBeGreaterThan(headBox!.y);
+  expect(handleY).toBeLessThan(headBox!.y + headBox!.height);
+
+  await dragAcrossHead(page, viewportHead);
+  await expect.poll(async () => Math.abs(Number(await viewportHead.getAttribute("data-view-yaw"))), { timeout: 2000 }).toBeGreaterThan(0.08);
+
   await page.getByRole("radio", { name: /FaceCap \+ XPBD/ }).check();
   await expect(page.getByTestId("physics-control-panel")).toBeVisible();
   await expect(page.getByTestId("phoneme-timeline")).toHaveCount(0);
@@ -65,3 +89,13 @@ test("MediaPipe mode shows a shaded head and restores the FaceCap mesh", async (
   await expect(page.getByTestId("facecap-mesh")).toBeVisible();
   await expect(page.getByTestId("facecap-mesh")).toHaveAttribute("data-loaded", "true");
 });
+
+async function dragAcrossHead(page: Page, head: Locator) {
+  const box = await head.boundingBox();
+  expect(box).toBeTruthy();
+  const y = box!.y + box!.height * 0.18;
+  await page.mouse.move(box!.x + box!.width * 0.72, y);
+  await page.mouse.down();
+  await page.mouse.move(box!.x + box!.width * 0.16, y, { steps: 12 });
+  await page.mouse.up();
+}

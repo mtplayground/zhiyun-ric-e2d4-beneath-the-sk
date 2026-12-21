@@ -11,6 +11,7 @@ import {
   Vector2,
   Vector3,
 } from "three";
+import { OrbitControls as OrbitControlsImpl } from "three/examples/jsm/controls/OrbitControls.js";
 
 import {
   REFERENCE_CONTROL_LANDMARKS,
@@ -265,27 +266,62 @@ function FrameCamera({
   const raycaster = useMemo(() => new Raycaster(), []);
   const pointer = useMemo(() => new Vector2(), []);
   const hit = useMemo(() => new Vector3(), []);
+  const plane = useMemo(() => new Plane(), []);
+  const normal = useMemo(() => new Vector3(), []);
+  const landmarkPoint = useMemo(() => new Vector3(), []);
+  const controls = useMemo(() => new OrbitControlsImpl(camera, gl.domElement), [camera, gl.domElement]);
+
+  useEffect(() => {
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.enablePan = false;
+    controls.enableZoom = true;
+    controls.minPolarAngle = Math.PI * 0.18;
+    controls.maxPolarAngle = Math.PI * 0.82;
+    return () => {
+      controls.dispose();
+    };
+  }, [controls]);
 
   useEffect(() => {
     if (!interactive || !onViewPlane) return undefined;
     onViewPlane((rest, localX, localY, width, height) => {
       pointer.set((localX / Math.max(width, 1)) * 2 - 1, -(localY / Math.max(height, 1)) * 2 + 1);
       raycaster.setFromCamera(pointer, camera);
-      const plane = new Plane(new Vector3(0, 0, 1), -rest[2]);
+      camera.getWorldDirection(normal).negate();
+      landmarkPoint.set(rest[0], rest[1], rest[2]);
+      plane.setFromNormalAndCoplanarPoint(normal, landmarkPoint);
       const point = raycaster.ray.intersectPlane(plane, hit);
       if (!point) return [rest[0], rest[1], rest[2]];
-      return [point.x, point.y, rest[2]];
+      return [point.x, point.y, point.z];
     });
     return undefined;
-  }, [camera, hit, interactive, onViewPlane, pointer, raycaster]);
+  }, [camera, hit, interactive, landmarkPoint, normal, onViewPlane, plane, pointer, raycaster]);
+
+  useEffect(() => {
+    const perspective = camera as PerspectiveCamera;
+    frameHeadCamera(perspective, size.width, size.height, head);
+    const center = headCenter(head);
+    controls.target.copy(center);
+    const fitted = perspective.position.distanceTo(center);
+    const span = headSpan(head);
+    controls.minDistance = Math.max(span * 0.65, fitted * 0.4);
+    controls.maxDistance = Math.max(fitted * 2.6, controls.minDistance + span);
+    controls.update();
+  }, [camera, controls, head, size.height, size.width]);
 
   useFrame(() => {
-    frameHeadCamera(camera as PerspectiveCamera, size.width, size.height, head);
+    controls.update();
+    const view = gl.domElement.parentElement?.parentElement ?? null;
+    if (view) {
+      const offsetX = camera.position.x - controls.target.x;
+      const offsetZ = camera.position.z - controls.target.z;
+      view.dataset.viewYaw = Math.atan2(offsetX, offsetZ).toFixed(3);
+    }
     if (!interactive) return;
     const skin = getNeoTissueSkin();
     const pose = getNeoTissuePoseInput();
     const shown = pose.landmarkTargets ?? skin;
-    const view = gl.domElement.parentElement?.parentElement ?? null;
     if (!shown || !view) return;
     for (const landmark of REFERENCE_CONTROL_LANDMARKS) {
       const projected = new Vector3(shown[landmark.id * 3], shown[landmark.id * 3 + 1], shown[landmark.id * 3 + 2]).project(camera);
@@ -321,7 +357,18 @@ export function frameHeadCamera(
   perspective.aspect = aspect;
   perspective.position.set(cx, cy, head.maxZ + distance * 0.72);
   perspective.lookAt(cx, cy, cz);
+  const span = Math.hypot(width, height, Math.max(head.maxZ - head.minZ, 1e-6));
+  perspective.near = Math.max(span * 0.015, 1e-4);
+  perspective.far = Math.max(distance * 6, perspective.near + span * 4);
   perspective.updateProjectionMatrix();
+}
+
+function headCenter(head: DisplayHeadGeometry) {
+  return new Vector3((head.minX + head.maxX) / 2, (head.minY + head.maxY) / 2, (head.minZ + head.maxZ) / 2);
+}
+
+function headSpan(head: DisplayHeadGeometry) {
+  return Math.hypot(head.maxX - head.minX, head.maxY - head.minY, head.maxZ - head.minZ);
 }
 
 function geometryFrom(positions: Float32Array, indices: Uint32Array) {
