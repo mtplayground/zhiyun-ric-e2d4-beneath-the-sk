@@ -1,5 +1,5 @@
 {
-  "batch_id": "88ff2707-3fbc-459f-8873-ee906039a473",
+  "batch_id": "6c074d3d-0d61-43e0-b209-4814bd2df044",
   "verification": "pending",
   "issues": [
     {
@@ -216,6 +216,11 @@
       "number": 179,
       "title": "Orbit the MediaPipe head with the mouse",
       "body": "## Scope\n\nLet the user change the viewing angle of the shaded MediaPipe head with the mouse. Today frameHeadCamera runs every frame and puts the camera back in front of the head, so the view stays locked. Frame the head once, when it loads or the view size changes, so the whole head still fits. After that, leave the camera under orbit controls. Dragging on the head canvas orbits around the head center. The wheel zooms. Use the same feel as the FaceCap view: damped orbit, no pan, and a limit that keeps the camera from flipping under the head. Set the near and far distances from this head's own size so the whole head stays in frame. Apply this to both MediaPipe canvases, the landmark panel and the main viewport. Dragging a landmark handle still moves that landmark, not the camera. After the camera has turned, a drag maps onto the plane facing the camera through that landmark, not onto the original front plane. The handles stay on their landmarks as the view turns. FaceCap + XPBD keeps its current orbit and mesh. Extend the MediaPipe browser test: dragging across the shaded head changes the camera angle away from the front view, and a landmark handle still sits on its landmark afterward.\n\n## Files\n\nsrc/components/viewport/neo-tissue-runtime.tsx; e2e/neo-tissue.spec.ts\n\n---\nUUID: 221768ea-0120-40e9-b9cc-0f85cc6f04c6"
+    },
+    {
+      "number": 181,
+      "title": "Correct the MediaPipe head shape",
+      "body": "## Scope\n\nRework the head displayed in MediaPipe mode using the rounded cranium approach in https://github.com/Ryan4399m/face-web-sim. Fit a smooth, proportionate skull to the canonical face boundary instead of tapering it to a point. Join the face and cranium without visible gaps or sharp seams as facial landmarks move. Seat both ears against the sides of the head and place the eyes within the face. Keep the existing shaded skin, landmark dragging, timeline, and mouse orbit working in both views. Validate the mesh for degenerate triangles and incorrect normals. Add front, side, and three-quarter visual checks at rest and during a phoneme; these checks must catch a pointed crown, detached ears, or an open seam.\n\n## Files\n\nsrc/domain/neo-tissue/head-surface.ts; src/components/viewport/neo-tissue-runtime.tsx; e2e/neo-tissue.spec.ts\n\n---\nUUID: 22ba147f-7467-4ddf-945a-911612cd65ac"
     }
   ]
 }
