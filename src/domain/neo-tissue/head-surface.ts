@@ -24,6 +24,19 @@ export type DisplayHeadGeometry = {
   meshAspect: number;
 };
 
+/** Reject malformed display meshes before Three.js receives them. */
+export function validateDisplayMesh(positions: ArrayLike<number>, indices: ArrayLike<number>) {
+  if (positions.length % 3 !== 0 || indices.length % 3 !== 0) return false;
+  for (let i = 0; i < positions.length; i += 1) if (!Number.isFinite(positions[i])) return false;
+  for (let i = 0; i < indices.length; i += 3) {
+    const a = indices[i], b = indices[i + 1], c = indices[i + 2];
+    if (![a, b, c].every(Number.isInteger) || a < 0 || b < 0 || c < 0 || a >= positions.length / 3 || b >= positions.length / 3 || c >= positions.length / 3) return false;
+    const n = cross(subtract(at(positions, b), at(positions, a)), subtract(at(positions, c), at(positions, a)));
+    if (dot(n, n) < 1e-12) return false;
+  }
+  return true;
+}
+
 const RIGHT_EYE = [33, 133, 159, 145, 160, 144, 158, 153] as const;
 const LEFT_EYE = [263, 362, 386, 374, 387, 373, 385, 380] as const;
 const EAR_LANDMARKS = [234, 454] as const;
@@ -47,7 +60,7 @@ export function buildDisplayHead(
   const height = Math.max(bounds.maxY - bounds.minY, 1e-6);
   const cx = (bounds.minX + bounds.maxX) / 2;
   const cy = (bounds.minY + bounds.maxY) / 2;
-  const crownY = bounds.maxY + height * 0.28;
+  const crownY = bounds.maxY + height * 0.30;
   const backZ = bounds.minZ - width * 0.48;
   const center: Vec3 = [cx, cy + height * 0.04, (bounds.minZ + backZ) / 2];
   const ringCount = 8;
@@ -56,12 +69,13 @@ export function buildDisplayHead(
   for (let ring = 1; ring < ringCount; ring += 1) {
     const t = ring / ringCount;
     const next: number[] = [];
-    const bulge = Math.sin(Math.PI * t);
+    const dome = Math.sin((Math.PI / 2) * t);
+    const scale = 1 - 0.78 * dome;
     for (const landmarkId of loop) {
       const point = at(facePositions, landmarkId);
-      const lateral = (point[0] - cx) * (1 - t) * (1 + 0.16 * bulge);
-      const y = point[1] * (1 - t) + crownY * t;
-      const z = point[2] * (1 - Math.sin(t * Math.PI * 0.5)) + backZ * Math.sin(t * Math.PI * 0.5);
+      const lateral = (point[0] - cx) * scale;
+      const y = point[1] * (1 - dome) + (crownY - height * 0.04) * dome;
+      const z = point[2] * (1 - dome) + backZ * dome;
       next.push(positions.length / 3);
       positions.push(cx + lateral, y, z);
     }
@@ -70,7 +84,7 @@ export function buildDisplayHead(
   }
 
   const pole = positions.length / 3;
-  positions.push(cx, crownY * 0.62 + cy * 0.38, backZ * 0.62 + bounds.minZ * 0.38);
+  positions.push(cx, crownY, backZ * 0.78 + bounds.minZ * 0.22);
   for (let index = 0; index < previous.length; index += 1) {
     pushOutward(indices, positions, previous[index], previous[(index + 1) % previous.length], pole, center);
   }
@@ -83,7 +97,7 @@ export function buildDisplayHead(
     expand(box, eye.center, eye.scleraRadius);
   }
 
-  return {
+  const result = {
     faceVertexCount,
     positions: Float32Array.from(positions),
     indices: Uint32Array.from(indices),
@@ -97,6 +111,10 @@ export function buildDisplayHead(
     maxZ: box.maxZ,
     meshAspect: Math.max(box.maxX - box.minX, 1e-6) / Math.max(box.maxY - box.minY, 1e-6),
   };
+  if (!validateDisplayMesh(result.positions, result.indices) || !validateDisplayMesh(result.ears.positions, result.ears.indices)) {
+    throw new Error("Display head contains degenerate triangles");
+  }
+  return result;
 }
 
 /** Copy solved face landmarks onto the display mesh and leave the cranium rigid. */
@@ -150,7 +168,8 @@ function buildEars(face: ArrayLike<number>) {
 
 function addEar(positions: number[], indices: number[], anchor: Vec3, outward: number) {
   const segments = 12;
-  const center: Vec3 = [anchor[0] + outward * 0.014, anchor[1] - 0.004, anchor[2] - 0.012];
+  // Keep the inner ear rim on the landmark plane so it stays seated while the face poses.
+  const center: Vec3 = [anchor[0] + outward * 0.006, anchor[1] - 0.004, anchor[2] - 0.006];
   const base = positions.length / 3;
   positions.push(center[0] + outward * 0.004, center[1], center[2]);
   for (let step = 0; step < segments; step += 1) {
@@ -163,7 +182,7 @@ function addEar(positions: number[], indices: number[], anchor: Vec3, outward: n
   }
   const back = positions.length / 3;
   positions.push(center[0] - outward * 0.002, center[1], center[2] - 0.008);
-  const focus: Vec3 = [center[0] + outward * 0.04, center[1], center[2]];
+  const focus: Vec3 = [center[0] + outward * 0.02, center[1], center[2]];
   for (let step = 0; step < segments; step += 1) {
     const rim = base + 1 + step;
     const next = base + 1 + ((step + 1) % segments);
