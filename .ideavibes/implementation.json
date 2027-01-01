@@ -1,5 +1,5 @@
 {
-  "batch_id": "6c074d3d-0d61-43e0-b209-4814bd2df044",
+  "batch_id": "639f1825-1808-45e2-b69b-08d65821f55b",
   "verification": "pending",
   "issues": [
     {
@@ -221,6 +221,11 @@
       "number": 181,
       "title": "Correct the MediaPipe head shape",
       "body": "## Scope\n\nRework the head displayed in MediaPipe mode using the rounded cranium approach in https://github.com/Ryan4399m/face-web-sim. Fit a smooth, proportionate skull to the canonical face boundary instead of tapering it to a point. Join the face and cranium without visible gaps or sharp seams as facial landmarks move. Seat both ears against the sides of the head and place the eyes within the face. Keep the existing shaded skin, landmark dragging, timeline, and mouse orbit working in both views. Validate the mesh for degenerate triangles and incorrect normals. Add front, side, and three-quarter visual checks at rest and during a phoneme; these checks must catch a pointed crown, detached ears, or an open seam.\n\n## Files\n\nsrc/domain/neo-tissue/head-surface.ts; src/components/viewport/neo-tissue-runtime.tsx; e2e/neo-tissue.spec.ts\n\n---\nUUID: 22ba147f-7467-4ddf-945a-911612cd65ac"
+    },
+    {
+      "number": 183,
+      "title": "Rebuild the MediaPipe skull from the reference repository’s commit history",
+      "body": "## Scope\n\nReview the public repository https://github.com/Ryan4399m/face-web-sim, including its relevant commit history, to identify how the reference builds, closes, scales, shades, and frames the full head. Reimplement the applicable approach in this project rather than continuing to tune the current pointed or detached cranium. Replace the current generated skull with a rounded, anatomically proportioned head surface that joins the MediaPipe facial boundary without gaps, spikes, inverted normals, or detached ears. Preserve the reference’s useful head construction and camera framing behavior while keeping this project’s existing landmark dragging, jaw control, phoneme timeline, playback, Clear behavior, shaded skin, and mouse orbit. Keep display-only eyes and ears seated against the corrected head. Ensure both the landmark panel and main MediaPipe viewport render the same complete head, while FaceCap + XPBD remains unchanged. Record the source commit or commits used and retain any required license or attribution notice. Do not copy unrelated webcam, photo fitting, collision, rig import, or extra muscle-panel features from the reference project. Add automated geometry checks for a rounded crown, connected face-to-skull seam, attached ears, valid triangle normals, and front/side/three-quarter framing at rest and during a phoneme.\n\n## Files\n\nsrc/domain/neo-tissue/head-surface.ts; src/components/viewport/neo-tissue-runtime.tsx; src/components/simulation-mode/landmark-controls.tsx; e2e/neo-tissue.spec.ts; public/anatomy/\n\n## Dependencies\n\nDepends on: 22ba147f-7467-4ddf-945a-911612cd65ac\n\n---\nUUID: 234d5b71-d7c1-4791-999f-18cfdcbbd825"
     }
   ]
 }
