@@ -60,17 +60,20 @@ export function buildDisplayHead(
   const height = Math.max(bounds.maxY - bounds.minY, 1e-6);
   const cx = (bounds.minX + bounds.maxX) / 2;
   const cy = (bounds.minY + bounds.maxY) / 2;
-  const crownY = bounds.maxY + height * 0.30;
-  const backZ = bounds.minZ - width * 0.48;
+  // The reference closes the face mask with a broad spherical shell. Keep the
+  // seam at the MediaPipe boundary and use an elliptical dome so the crown
+  // remains rounded instead of collapsing into a pointed pole.
+  const crownY = bounds.maxY + height * 0.34;
+  const backZ = bounds.minZ - width * 0.52;
   const center: Vec3 = [cx, cy + height * 0.04, (bounds.minZ + backZ) / 2];
-  const ringCount = 8;
+  const ringCount = 10;
   let previous = loop.slice();
 
   for (let ring = 1; ring < ringCount; ring += 1) {
     const t = ring / ringCount;
     const next: number[] = [];
     const dome = Math.sin((Math.PI / 2) * t);
-    const scale = 1 - 0.78 * dome;
+    const scale = Math.cos((Math.PI / 2) * t) * 0.18 + 0.82 * (1 - dome);
     for (const landmarkId of loop) {
       const point = at(facePositions, landmarkId);
       const lateral = (point[0] - cx) * scale;
@@ -84,7 +87,7 @@ export function buildDisplayHead(
   }
 
   const pole = positions.length / 3;
-  positions.push(cx, crownY, backZ * 0.78 + bounds.minZ * 0.22);
+  positions.push(cx, crownY, backZ * 0.52 + bounds.minZ * 0.48);
   for (let index = 0; index < previous.length; index += 1) {
     pushOutward(indices, positions, previous[index], previous[(index + 1) % previous.length], pole, center);
   }
@@ -169,7 +172,9 @@ function buildEars(face: ArrayLike<number>) {
 function addEar(positions: number[], indices: number[], anchor: Vec3, outward: number) {
   const segments = 12;
   // Keep the inner ear rim on the landmark plane so it stays seated while the face poses.
-  const center: Vec3 = [anchor[0] + outward * 0.006, anchor[1] - 0.004, anchor[2] - 0.006];
+  // The inner rim overlaps the facial boundary so ears remain seated while
+  // landmarks move, rather than floating beside the cranium.
+  const center: Vec3 = [anchor[0] + outward * 0.003, anchor[1] - 0.004, anchor[2]];
   const base = positions.length / 3;
   positions.push(center[0] + outward * 0.004, center[1], center[2]);
   for (let step = 0; step < segments; step += 1) {
